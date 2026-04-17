@@ -50,14 +50,14 @@ struct JobsListView: View {
     }
 
     private func jobRow(_ job: Job) -> some View {
-        HStack {
+        HStack(spacing: 10) {
             if let engineer = selectedEngineer {
                 let result = CoverageAnalyzer.analyze(engineer: engineer, job: job)
-                StatusChip(status: result.overallStatus)
+                StatusChip(status: result.overallStatus, compact: true)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(job.displayLabel)
-                    .font(.body)
+                    .font(.system(.body, weight: .semibold))
                 HStack(spacing: 8) {
                     Text(job.standard.displayName)
                     Text(job.scheduledDate.formatted(date: .abbreviated, time: .omitted))

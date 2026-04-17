@@ -1,18 +1,26 @@
 // StatusChip.swift
-// A small colored label showing coverage status (green/amber/red).
+// Flat, thick-outlined status label (OK / PARTIAL / FAIL).
 
 import SwiftUI
 
 struct StatusChip: View {
     let status: CoverageStatus
+    var compact: Bool = false
 
     var body: some View {
         Text(label)
-            .font(.system(.caption2, design: .monospaced, weight: .semibold))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 3)
-            .background(color, in: Capsule())
+            .font(.system(compact ? .caption2 : .caption, design: .monospaced, weight: .heavy))
+            .foregroundStyle(color)
+            .padding(.horizontal, compact ? 6 : 8)
+            .padding(.vertical, compact ? 2 : 4)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.chipRadius)
+                    .fill(color.opacity(0.12))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.chipRadius)
+                    .strokeBorder(color, lineWidth: 2)
+            )
     }
 
     private var label: String {
@@ -24,10 +32,6 @@ struct StatusChip: View {
     }
 
     private var color: Color {
-        switch status {
-        case .fullMatch: .green
-        case .partialMatch: .orange
-        case .noMatch: .red
-        }
+        Theme.statusColor(status)
     }
 }

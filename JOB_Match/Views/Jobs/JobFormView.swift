@@ -75,7 +75,7 @@ struct JobFormView: View {
                         Picker("Loadcell", selection: $selectedLoadcell) {
                             Text("None").tag(nil as Loadcell?)
                             ForEach(equipment.loadcells) { lc in
-                                Text("\(lc.serialNumber) — \(formatForce(lc.capacity))").tag(lc as Loadcell?)
+                                Text("\(lc.serialNumber) — \(ForceFormat.string(lc.capacity))").tag(lc as Loadcell?)
                             }
                         }
                     }
@@ -156,14 +156,5 @@ struct JobFormView: View {
         }
 
         dismiss()
-    }
-
-    private func formatForce(_ n: Double) -> String {
-        if n >= 1000 {
-            let kn = n / 1000
-            if kn.truncatingRemainder(dividingBy: 1) == 0 { return "\(Int(kn)) kN" }
-            return String(format: "%.1f kN", kn)
-        }
-        return "\(Int(n)) N"
     }
 }

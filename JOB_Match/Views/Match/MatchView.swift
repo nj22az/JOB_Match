@@ -13,13 +13,14 @@ struct MatchView: View {
     @State private var selectedEngineer: Engineer?
     @State private var flippedCards: Set<UUID> = []
     @State private var detailJob: Job?
-    @State private var appeared = false
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 engineerHand
-                Divider()
+                Rectangle()
+                    .fill(Color(.separator))
+                    .frame(height: 2)
                 jobBoard
             }
             .navigationTitle("Board")
@@ -51,7 +52,7 @@ struct MatchView: View {
     private var engineerHand: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("YOUR HAND")
-                .font(.system(.caption2, design: .monospaced, weight: .semibold))
+                .font(.system(.caption2, design: .monospaced, weight: .heavy))
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 20)
                 .padding(.top, 12)
@@ -71,40 +72,32 @@ struct MatchView: View {
 
     private func engineerCard(_ eng: Engineer) -> some View {
         let isSelected = selectedEngineer?.id == eng.id
-        return VStack(alignment: .leading, spacing: 4) {
+        return VStack(alignment: .leading, spacing: 6) {
             Text(eng.name)
-                .font(.system(.subheadline, weight: .semibold))
+                .font(.system(.subheadline, weight: .bold))
                 .lineLimit(1)
             HStack(spacing: 6) {
                 Text(eng.employeeNumber)
-                    .font(.system(.caption2, design: .monospaced))
+                    .font(.system(.caption2, design: .monospaced, weight: .semibold))
                 Text(eng.homeBase)
                     .font(.caption2)
             }
             .foregroundStyle(.secondary)
-            HStack(spacing: 4) {
-                Image(systemName: "doc.text")
-                Text("\(eng.certifications.count)")
-                Image(systemName: "gauge.with.dots.needle.33percent")
-                Text("\(eng.referenceEquipment.count)")
-                Image(systemName: "wrench")
-                Text("\(eng.serviceKits.count)")
+            HStack(spacing: 6) {
+                statCount(systemImage: "doc.text", count: eng.certifications.count)
+                statCount(systemImage: "gauge.with.dots.needle.33percent", count: eng.referenceEquipment.count)
+                statCount(systemImage: "wrench", count: eng.serviceKits.count)
             }
-            .font(.system(.caption2, design: .monospaced))
-            .foregroundStyle(.secondary)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .frame(minWidth: 150, alignment: .leading)
-        .background {
-            RoundedRectangle(cornerRadius: 12)
-                .fill(isSelected ? Color.accentColor.opacity(0.12) : Color(.secondarySystemGroupedBackground))
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 12)
-                .strokeBorder(isSelected ? Color.accentColor : .clear, lineWidth: 2)
-        }
-        .scaleEffect(isSelected ? 1.04 : 1.0)
+        .flatCard(
+            borderColor: isSelected ? Color.accentColor : Color(.separator),
+            lineWidth: isSelected ? Theme.heavyStroke : Theme.stroke,
+            radius: 12
+        )
+        .scaleEffect(isSelected ? 1.03 : 1.0)
         .animation(.spring(duration: 0.3), value: isSelected)
         .onTapGesture {
             withAnimation(.spring(duration: 0.3)) {
@@ -112,6 +105,16 @@ struct MatchView: View {
                 flippedCards.removeAll()
             }
         }
+    }
+
+    private func statCount(systemImage: String, count: Int) -> some View {
+        HStack(spacing: 3) {
+            Image(systemName: systemImage)
+                .flatIcon()
+            Text("\(count)")
+        }
+        .font(.system(.caption2, design: .monospaced, weight: .bold))
+        .foregroundStyle(.secondary)
     }
 
     // MARK: - Job board
@@ -122,19 +125,19 @@ struct MatchView: View {
                 ContentUnavailableView("No Jobs", systemImage: "tray", description: Text("Add jobs from the Jobs tab."))
                     .padding(.top, 60)
             } else if selectedEngineer == nil {
-                VStack(spacing: 8) {
+                VStack(spacing: 10) {
                     Image(systemName: "hand.tap")
-                        .font(.largeTitle)
+                        .font(.system(size: 38, weight: .bold))
                         .foregroundStyle(.tertiary)
                     Text("Pick an engineer above")
-                        .font(.subheadline)
+                        .font(.system(.subheadline, weight: .semibold))
                         .foregroundStyle(.secondary)
                 }
                 .padding(.top, 80)
             } else {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 16)], spacing: 16) {
-                    ForEach(Array(jobs.enumerated()), id: \.element.id) { index, job in
-                        jobCard(job, delay: Double(index) * 0.06)
+                    ForEach(jobs) { job in
+                        jobCard(job)
                     }
                 }
                 .padding(20)
@@ -145,17 +148,15 @@ struct MatchView: View {
 
     // MARK: - Job card
 
-    private func jobCard(_ job: Job, delay: Double) -> some View {
+    private func jobCard(_ job: Job) -> some View {
         let isFlipped = flippedCards.contains(job.id)
         let result = selectedEngineer.map { CoverageAnalyzer.analyze(engineer: $0, job: job, sharedServiceKits: sharedKits) }
 
         return ZStack {
-            // FRONT
             jobCardFront(job: job, result: result)
                 .opacity(isFlipped ? 0 : 1)
                 .rotation3DEffect(.degrees(isFlipped ? -180 : 0), axis: (x: 0, y: 1, z: 0), perspective: 0.4)
 
-            // BACK
             jobCardBack(job: job, result: result)
                 .opacity(isFlipped ? 1 : 0)
                 .rotation3DEffect(.degrees(isFlipped ? 0 : 180), axis: (x: 0, y: 1, z: 0), perspective: 0.4)
@@ -176,22 +177,19 @@ struct MatchView: View {
 
     private func jobCardFront(job: Job, result: CoverageResult?) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            // Status strip
             statusStrip(result?.overallStatus)
 
             VStack(alignment: .leading, spacing: 8) {
-                // Customer
                 Text(job.customer?.name ?? "Unknown")
-                    .font(.system(.subheadline, weight: .semibold))
+                    .font(.system(.subheadline, weight: .bold))
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
 
-                // Machine
                 VStack(alignment: .leading, spacing: 2) {
                     Text(job.equipment?.machineModel ?? "—")
-                        .font(.system(.caption, design: .monospaced))
+                        .font(.system(.caption, design: .monospaced, weight: .semibold))
                     if let lc = job.targetLoadcell {
-                        Text(formatForce(lc.capacity))
+                        Text(ForceFormat.string(lc.capacity))
                             .font(.system(.caption, design: .monospaced))
                             .foregroundStyle(.secondary)
                     }
@@ -199,33 +197,23 @@ struct MatchView: View {
 
                 Spacer(minLength: 0)
 
-                // Bottom: standard + date
                 HStack {
                     Text(job.standard.displayName)
-                        .font(.system(.caption2, design: .monospaced))
+                        .font(.system(.caption2, design: .monospaced, weight: .semibold))
                         .foregroundStyle(.secondary)
                     Spacer()
                     Text(job.scheduledDate.formatted(.dateTime.month(.abbreviated).day()))
-                        .font(.system(.caption2, design: .monospaced))
+                        .font(.system(.caption2, design: .monospaced, weight: .semibold))
                         .foregroundStyle(.secondary)
                 }
 
-                // Status label
                 if let result {
-                    statusLabel(result)
+                    StatusChip(status: result.overallStatus, compact: true)
                 }
             }
             .padding(12)
         }
-        .background {
-            RoundedRectangle(cornerRadius: 14)
-                .fill(Color(.secondarySystemGroupedBackground))
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 14)
-                .strokeBorder(borderColor(result?.overallStatus).opacity(0.4), lineWidth: 1.5)
-        }
-        .shadow(color: .black.opacity(0.06), radius: 4, y: 2)
+        .flatCard(borderColor: Theme.statusColor(result?.overallStatus))
     }
 
     // MARK: - Card back
@@ -236,59 +224,47 @@ struct MatchView: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 if let result {
-                    // Coverage bar
                     let covered = result.pointResults.filter { $0.reason == .covered }.count
                     let total = result.pointResults.count
 
                     HStack(spacing: 6) {
                         Text("\(covered)/\(total)")
-                            .font(.system(.title2, design: .monospaced, weight: .bold))
+                            .font(.system(.title2, design: .monospaced, weight: .heavy))
                         Text("points")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
 
-                    ProgressView(value: Double(covered), total: Double(max(total, 1)))
-                        .tint(statusColor(result.overallStatus))
+                    thickProgressBar(covered: covered, total: max(total, 1), color: Theme.statusColor(result.overallStatus))
 
-                    // Cert + kit compact
                     VStack(alignment: .leading, spacing: 4) {
                         ForEach(Array(result.certificationStatus.results.enumerated()), id: \.offset) { _, cr in
-                            HStack(spacing: 4) {
-                                Image(systemName: cr.status == .valid || cr.status == .expiringSoon ? "checkmark" : "xmark")
-                                    .font(.caption2)
-                                    .foregroundStyle(cr.status == .valid || cr.status == .expiringSoon ? .green : .red)
-                                Text(cr.type.displayName)
-                                    .font(.caption2)
-                                    .lineLimit(1)
-                            }
+                            checkRow(label: cr.type.displayName, passed: cr.status == .valid || cr.status == .expiringSoon)
                         }
-                        HStack(spacing: 4) {
-                            Image(systemName: result.serviceKitStatus.isMet ? "checkmark" : "xmark")
-                                .font(.caption2)
-                                .foregroundStyle(result.serviceKitStatus.isMet ? .green : .red)
-                            Text("Service Kit")
-                                .font(.caption2)
-                        }
+                        checkRow(label: "Service Kit", passed: result.serviceKitStatus.isMet)
                     }
 
                     Spacer(minLength: 0)
 
-                    // Gaps summary
                     if result.gaps.isEmpty {
-                        Label("Ready to go", systemImage: "hand.thumbsup.fill")
-                            .font(.caption2)
-                            .foregroundStyle(.green)
+                        HStack(spacing: 5) {
+                            Image(systemName: "checkmark")
+                                .flatIcon(.heavy)
+                            Text("Ready to go")
+                        }
+                        .font(.system(.caption2, weight: .bold))
+                        .foregroundStyle(.green)
                     } else {
                         Button {
                             detailJob = job
                         } label: {
-                            HStack(spacing: 4) {
-                                Image(systemName: "exclamationmark.triangle.fill")
+                            HStack(spacing: 5) {
+                                Image(systemName: "exclamationmark.triangle")
+                                    .flatIcon(.heavy)
                                     .foregroundStyle(.orange)
                                 Text("\(result.gaps.count) gap\(result.gaps.count == 1 ? "" : "s") — Details")
                             }
-                            .font(.caption2)
+                            .font(.system(.caption2, weight: .bold))
                         }
                     }
                 } else {
@@ -299,62 +275,40 @@ struct MatchView: View {
             }
             .padding(12)
         }
-        .background {
-            RoundedRectangle(cornerRadius: 14)
-                .fill(Color(.secondarySystemGroupedBackground))
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 14)
-                .strokeBorder(borderColor(result?.overallStatus).opacity(0.4), lineWidth: 1.5)
-        }
-        .shadow(color: .black.opacity(0.06), radius: 4, y: 2)
+        .flatCard(borderColor: Theme.statusColor(result?.overallStatus))
     }
 
     // MARK: - Shared card pieces
 
     private func statusStrip(_ status: CoverageStatus?) -> some View {
         Rectangle()
-            .fill(statusColor(status))
-            .frame(height: 5)
-            .clipShape(UnevenRoundedRectangle(topLeadingRadius: 14, topTrailingRadius: 14))
+            .fill(Theme.statusColor(status))
+            .frame(height: Theme.statusBarHeight)
+            .clipShape(UnevenRoundedRectangle(topLeadingRadius: Theme.cardRadius, topTrailingRadius: Theme.cardRadius))
     }
 
-    private func statusLabel(_ result: CoverageResult) -> some View {
+    private func checkRow(label: String, passed: Bool) -> some View {
         HStack(spacing: 5) {
-            Circle()
-                .fill(statusColor(result.overallStatus))
-                .frame(width: 8, height: 8)
-            Text(result.overallStatus.label)
-                .font(.system(.caption2, design: .monospaced, weight: .bold))
+            Image(systemName: passed ? "checkmark" : "xmark")
+                .flatIcon(.heavy)
+                .foregroundStyle(passed ? .green : .red)
+            Text(label)
+                .font(.system(.caption2, weight: .semibold))
+                .lineLimit(1)
         }
     }
 
-    private func statusColor(_ status: CoverageStatus?) -> Color {
-        switch status {
-        case .fullMatch: .green
-        case .partialMatch: .orange
-        case .noMatch: .red
-        case nil: Color(.separator)
+    private func thickProgressBar(covered: Int, total: Int, color: Color) -> some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Color(.tertiarySystemFill))
+                Capsule()
+                    .fill(color)
+                    .frame(width: geo.size.width * CGFloat(covered) / CGFloat(total))
+            }
         }
-    }
-
-    private func borderColor(_ status: CoverageStatus?) -> Color {
-        switch status {
-        case .fullMatch: .green
-        case .partialMatch: .orange
-        case .noMatch: .red
-        case nil: .clear
-        }
-    }
-
-    private func formatForce(_ n: Double) -> String {
-        if n >= 1000 {
-            let kn = n / 1000
-            if kn.truncatingRemainder(dividingBy: 1) == 0 { return "\(Int(kn)) kN" }
-            return String(format: "%.1f kN", kn)
-        }
-        if n.truncatingRemainder(dividingBy: 1) == 0 { return "\(Int(n)) N" }
-        return String(format: "%.1f N", n)
+        .frame(height: 8)
     }
 }
 
@@ -367,71 +321,69 @@ struct CoverageReportView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            // Status band
             HStack {
                 Text(result.overallStatus.label)
-                    .font(.system(.body, design: .monospaced, weight: .bold))
+                    .font(.system(.body, design: .monospaced, weight: .heavy))
                     .foregroundStyle(.white)
                 if result.gapCount > 0 {
                     Text("— \(result.gapCount) gap\(result.gapCount == 1 ? "" : "s")")
-                        .font(.system(.body, design: .monospaced))
-                        .foregroundStyle(.white.opacity(0.85))
+                        .font(.system(.body, design: .monospaced, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.9))
                 }
                 Spacer()
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .background(statusColor, in: RoundedRectangle(cornerRadius: 8))
+            .padding(.vertical, 12)
+            .background(Theme.statusColor(result.overallStatus), in: RoundedRectangle(cornerRadius: 10))
 
-            // Test points
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 8) {
                 Text("Test Points")
-                    .font(.headline)
+                    .font(.system(.headline, weight: .bold))
                 ForEach(Array(result.pointResults.enumerated()), id: \.offset) { _, pr in
                     testPointRow(pr)
                 }
             }
 
-            // Certs
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 8) {
                 Text("Certifications")
-                    .font(.headline)
+                    .font(.system(.headline, weight: .bold))
                 ForEach(Array(result.certificationStatus.results.enumerated()), id: \.offset) { _, cr in
                     HStack {
-                        Image(systemName: cr.status == .valid || cr.status == .expiringSoon ? "checkmark.circle.fill" : "xmark.circle.fill")
+                        Image(systemName: cr.status == .valid || cr.status == .expiringSoon ? "checkmark.circle" : "xmark.circle")
+                            .flatIcon(.heavy)
                             .foregroundStyle(cr.status == .valid || cr.status == .expiringSoon ? .green : .red)
                         Text(cr.type.displayName)
+                            .font(.system(.body, weight: .semibold))
                         Spacer()
                         if let cert = cr.certification {
                             Text(cert.expiryDate.formatted(date: .abbreviated, time: .omitted))
-                                .font(.system(.caption, design: .monospaced))
+                                .font(.system(.caption, design: .monospaced, weight: .semibold))
                                 .foregroundStyle(cr.expiryWarning ? .orange : .secondary)
                         } else {
                             Text("Missing")
-                                .font(.caption)
+                                .font(.system(.caption, weight: .bold))
                                 .foregroundStyle(.red)
                         }
                     }
                 }
             }
 
-            // Service kit
             HStack {
-                Image(systemName: result.serviceKitStatus.isMet ? "checkmark.circle.fill" : "xmark.circle.fill")
+                Image(systemName: result.serviceKitStatus.isMet ? "checkmark.circle" : "xmark.circle")
+                    .flatIcon(.heavy)
                     .foregroundStyle(result.serviceKitStatus.isMet ? .green : .red)
                 Text("Service Kit")
-                    .font(.headline)
+                    .font(.system(.headline, weight: .bold))
                 Spacer()
                 Text(result.serviceKitStatus.matchedKit?.name ?? "Missing")
-                    .font(.caption)
+                    .font(.system(.caption, weight: .semibold))
                     .foregroundStyle(result.serviceKitStatus.isMet ? Color.secondary : Color.red)
             }
 
-            // Gaps
             if !result.gaps.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Gaps")
-                        .font(.headline)
+                        .font(.system(.headline, weight: .bold))
                     ForEach(Array(result.gaps.enumerated()), id: \.offset) { _, gap in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(gap.detail)
@@ -440,20 +392,16 @@ struct CoverageReportView: View {
                                 .font(.caption2)
                                 .foregroundStyle(.secondary)
                         }
-                        .padding(8)
+                        .padding(10)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.red.opacity(0.06), in: RoundedRectangle(cornerRadius: 6))
+                        .background(Color.red.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8)
+                                .strokeBorder(Color.red.opacity(0.35), lineWidth: 2)
+                        )
                     }
                 }
             }
-        }
-    }
-
-    private var statusColor: Color {
-        switch result.overallStatus {
-        case .fullMatch: .green
-        case .partialMatch: .orange
-        case .noMatch: .red
         }
     }
 
@@ -462,9 +410,9 @@ struct CoverageReportView: View {
         return HStack(spacing: 8) {
             Circle()
                 .fill(isGap ? Color.red : Color.green)
-                .frame(width: 8, height: 8)
-            Text(formatForce(pr.testPoint.absoluteForce))
-                .font(.system(.caption, design: .monospaced))
+                .frame(width: 10, height: 10)
+            Text(ForceFormat.string(pr.testPoint.absoluteForce))
+                .font(.system(.caption, design: .monospaced, weight: .semibold))
                 .frame(width: 60, alignment: .trailing)
             if let ref = pr.coveredBy, pr.reason == .covered {
                 Text("\(ref.manufacturer) \(ref.model)")
@@ -473,25 +421,15 @@ struct CoverageReportView: View {
                     .lineLimit(1)
             } else {
                 Text(reasonLabel(pr.reason))
-                    .font(.caption)
+                    .font(.system(.caption, weight: .semibold))
                     .foregroundStyle(.red)
             }
             Spacer()
             Text(pr.tur.map { String(format: "%.1f:1", $0) } ?? "—")
-                .font(.system(.caption2, design: .monospaced))
+                .font(.system(.caption2, design: .monospaced, weight: .semibold))
                 .foregroundStyle(.secondary)
         }
         .padding(.vertical, 2)
-    }
-
-    private func formatForce(_ n: Double) -> String {
-        if n >= 1000 {
-            let kn = n / 1000
-            if kn.truncatingRemainder(dividingBy: 1) == 0 { return "\(Int(kn)) kN" }
-            return String(format: "%.1f kN", kn)
-        }
-        if n.truncatingRemainder(dividingBy: 1) == 0 { return "\(Int(n)) N" }
-        return String(format: "%.1f N", n)
     }
 
     private func reasonLabel(_ r: CoverageReason) -> String {

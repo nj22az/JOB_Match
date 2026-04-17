@@ -46,14 +46,17 @@ struct CustomerDetailView: View {
                     .font(.body)
                 Spacer()
                 Text(eq.machineFamily)
-                    .font(.caption)
+                    .font(.system(.caption2, design: .monospaced, weight: .heavy))
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background(.quaternary, in: Capsule())
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Theme.chipRadius)
+                            .strokeBorder(Color.secondary, lineWidth: 2)
+                    )
             }
             HStack(spacing: 8) {
                 Text("S/N \(eq.serialNumber)")
-                Text("Frame: \(formatForce(eq.frameCapacity))")
+                Text("Frame: \(ForceFormat.string(eq.frameCapacity))")
                 Text("\(eq.loadcells.count) loadcell\(eq.loadcells.count == 1 ? "" : "s")")
             }
             .font(.system(.caption, design: .monospaced))
@@ -65,14 +68,5 @@ struct CustomerDetailView: View {
         for index in offsets {
             customer.equipment.remove(at: index)
         }
-    }
-
-    private func formatForce(_ n: Double) -> String {
-        if n >= 1000 {
-            let kn = n / 1000
-            if kn.truncatingRemainder(dividingBy: 1) == 0 { return "\(Int(kn)) kN" }
-            return String(format: "%.1f kN", kn)
-        }
-        return "\(Int(n)) N"
     }
 }
