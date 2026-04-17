@@ -51,6 +51,24 @@ enum SeedData {
         certA2.engineer = engA
         context.insert(certA2)
 
+        // 600 kN proving cell — valid 30000–600000 N (5%–100%), 0.02% unc
+        let pc600kN = ReferenceEquipment(
+            type: .provingCell,
+            manufacturer: "Morehouse",
+            model: "600 kN Proving Ring",
+            serialNumber: "MH-600K-2281",
+            assetTag: "REF-005",
+            nominalCapacity: 600_000,
+            calibratedLowerBound: 30_000,
+            calibratedUpperBound: 600_000,
+            uncertaintyPercentOfReading: 0.02,
+            calibrationValidFrom: date(2025, 2, 1),
+            calibrationValidTo: date(2027, 2, 1),
+            notes: "Covers upper range for 600 kN jobs. Pair with 100 kN cell for lower decades."
+        )
+        pc600kN.engineer = engA
+        context.insert(pc600kN)
+
         // 100 kN proving cell — valid 2000–100000 N, 0.02% unc
         let pc100kN = ReferenceEquipment(
             type: .provingCell,
@@ -64,7 +82,7 @@ enum SeedData {
             uncertaintyPercentOfReading: 0.02,
             calibrationValidFrom: date(2025, 2, 1),
             calibrationValidTo: date(2027, 2, 1),
-            notes: "Annual calibration by RISE"
+            notes: "Covers lower range for 600 kN jobs. Annual calibration by RISE."
         )
         pc100kN.engineer = engA
         context.insert(pc100kN)
@@ -136,7 +154,15 @@ enum SeedData {
         let kitA2 = ServiceKit(
             name: "8800 / ElectroPuls Kit",
             compatibleMachineFamilies: ["8800", "ElectroPuls"],
-            contents: ["Hydraulic fittings", "Dynamic load cell adapters", "Cooling hoses"],
+            contents: [
+                "Readout unit (Nobel/Tovey)",
+                "3/4\" screw-on tension adapter (bottom)",
+                "Hydraulic fittings",
+                "Dynamic load cell adapters",
+                "Compression platens",
+                "Cooling hoses",
+                "Communication cables"
+            ],
             location: "Service van A"
         )
         kitA2.owner = engA
@@ -233,14 +259,14 @@ enum SeedData {
         let machineB = CustomerEquipment(
             machineModel: "Instron 8802",
             machineFamily: "8800",
-            frameCapacity: 100_000,
+            frameCapacity: 600_000,
             serialNumber: "8802-S-2021-01234",
             installDate: date(2021, 3, 1)
         )
         machineB.customer = customerB
         context.insert(machineB)
 
-        let lcB = Loadcell(capacity: 100_000, serialNumber: "LC-4401-100K", type: "dynamic")
+        let lcB = Loadcell(capacity: 600_000, serialNumber: "LC-4401-600K", type: "dynamic")
         lcB.equipment = machineB
         context.insert(lcB)
 
@@ -293,22 +319,23 @@ enum SeedData {
             context.insert(tp)
         }
 
-        // Job 3: Fails for Engineer B (expired cert + missing kit) and partially matches A.
-        // 100 kN loadcell, ISO 7500-1 Class 1, Sandvik site.
+        // Job 3: Fails for Engineer B (expired cert + no 600 kN cells).
+        // 600 kN loadcell, ISO 7500-1 Class 1, Sandvik site.
+        // Needs 600 kN + 100 kN proving cells stacked, readout, and 3/4" tension adapter.
         let job3 = Job(
             standard: .iso7500_1_class1,
             requiredAccuracyPercent: 1.0,
             requiredServiceKitFamily: "8800",
             requiredCertifications: [.iso7500_1],
             scheduledDate: date(2026, 6, 20),
-            notes: "Post-repair verification"
+            notes: "Post-repair verification. Compression: 600K + 100K cells + readout. Tension: add 3/4\" bottom adapter."
         )
         job3.customer = customerB
         job3.equipment = machineB
         job3.targetLoadcell = lcB
         context.insert(job3)
 
-        for tp in TestPoint.defaultSet(for: .iso7500_1_class1, capacity: 100_000) {
+        for tp in TestPoint.defaultSet(for: .iso7500_1_class1, capacity: 600_000) {
             tp.job = job3
             context.insert(tp)
         }
