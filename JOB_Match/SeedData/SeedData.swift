@@ -26,7 +26,7 @@ enum SeedData {
 
         // MARK: - Engineer A — well-equipped
 
-        let engA = Engineer(name: "Alice Lindström", employeeNumber: "ENG-101", homeBase: "Stockholm")
+        let engA = Engineer(name: "Johan Lindström", employeeNumber: "ENG-101", homeBase: "Stockholm")
         context.insert(engA)
 
         let certA1 = Certification(
