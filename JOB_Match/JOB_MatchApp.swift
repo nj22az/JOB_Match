@@ -1,9 +1,5 @@
-//
-//  JOB_MatchApp.swift
-//  JOB_Match
-//
-//  Created by Nils Johansson on 2026-04-17.
-//
+// JOB_MatchApp.swift
+// App entry point — configures the SwiftData model container with all domain types.
 
 import SwiftUI
 import SwiftData
@@ -12,12 +8,23 @@ import SwiftData
 struct JOB_MatchApp: App {
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
-            Item.self,
+            Engineer.self,
+            Certification.self,
+            ReferenceEquipment.self,
+            ServiceKit.self,
+            Customer.self,
+            CustomerEquipment.self,
+            Loadcell.self,
+            Extensometer.self,
+            Job.self,
+            TestPoint.self,
         ])
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
 
         do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
+            let container = try ModelContainer(for: schema, configurations: [modelConfiguration])
+            SeedData.populateIfNeeded(context: container.mainContext)
+            return container
         } catch {
             fatalError("Could not create ModelContainer: \(error)")
         }

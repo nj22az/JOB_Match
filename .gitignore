@@ -1,0 +1,14 @@
+# Xcode user data
+xcuserdata/
+*.xcuserdatad
+
+# macOS resource forks
+._*
+.DS_Store
+
+# Build artifacts
+build/
+DerivedData/
+
+# Claude Code local state
+.claude/

@@ -1,55 +1,23 @@
-//
-//  ContentView.swift
-//  JOB_Match
-//
-//  Created by Nils Johansson on 2026-04-17.
-//
+// ContentView.swift
+// Root tab bar — Board (card matching) is the primary tab.
 
 import SwiftUI
 import SwiftData
 
 struct ContentView: View {
-    @Environment(\.modelContext) private var modelContext
-    @Query private var items: [Item]
-
     var body: some View {
-        NavigationSplitView {
-            List {
-                ForEach(items) { item in
-                    NavigationLink {
-                        Text("Item at \(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))")
-                    } label: {
-                        Text(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))
-                    }
-                }
-                .onDelete(perform: deleteItems)
+        TabView {
+            Tab("Board", systemImage: "rectangle.portrait.on.rectangle.portrait.angled") {
+                MatchView()
             }
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    EditButton()
-                }
-                ToolbarItem {
-                    Button(action: addItem) {
-                        Label("Add Item", systemImage: "plus")
-                    }
-                }
+            Tab("Jobs", systemImage: "list.clipboard") {
+                JobsListView()
             }
-        } detail: {
-            Text("Select an item")
-        }
-    }
-
-    private func addItem() {
-        withAnimation {
-            let newItem = Item(timestamp: Date())
-            modelContext.insert(newItem)
-        }
-    }
-
-    private func deleteItems(offsets: IndexSet) {
-        withAnimation {
-            for index in offsets {
-                modelContext.delete(items[index])
+            Tab("Engineers", systemImage: "person.2") {
+                EngineersListView()
+            }
+            Tab("Customers", systemImage: "building.2") {
+                CustomersListView()
             }
         }
     }
@@ -57,5 +25,9 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
-        .modelContainer(for: Item.self, inMemory: true)
+        .modelContainer(for: [
+            Engineer.self, Certification.self, ReferenceEquipment.self,
+            ServiceKit.self, Customer.self, CustomerEquipment.self,
+            Loadcell.self, Extensometer.self, Job.self, TestPoint.self
+        ], inMemory: true)
 }
