@@ -74,8 +74,14 @@ struct EngineerDetailView: View {
                 Spacer()
                 if cert.expiryDate < Date() {
                     Text("EXPIRED")
-                        .font(.system(.caption2, design: .monospaced, weight: .bold))
+                        .font(.system(.caption2, design: .monospaced, weight: .heavy))
                         .foregroundStyle(.red)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: Theme.chipRadius)
+                                .strokeBorder(Color.red, lineWidth: 2)
+                        )
                 }
             }
             HStack(spacing: 8) {
@@ -98,7 +104,7 @@ struct EngineerDetailView: View {
             }
             HStack(spacing: 8) {
                 Text("S/N \(ref.serialNumber)")
-                Text("Range: \(formatForce(ref.calibratedLowerBound))–\(formatForce(ref.calibratedUpperBound))")
+                Text("Range: \(ForceFormat.string(ref.calibratedLowerBound))–\(ForceFormat.string(ref.calibratedUpperBound))")
                 Text("±\(String(format: "%.3f", ref.uncertaintyPercentOfReading))%")
             }
             .font(.system(.caption, design: .monospaced))
@@ -139,15 +145,5 @@ struct EngineerDetailView: View {
         for index in offsets {
             engineer.serviceKits.removeAll { $0.id == sorted[index].id }
         }
-    }
-
-    private func formatForce(_ n: Double) -> String {
-        if n >= 1000 {
-            let kn = n / 1000
-            if kn.truncatingRemainder(dividingBy: 1) == 0 { return "\(Int(kn)) kN" }
-            return String(format: "%.1f kN", kn)
-        }
-        if n.truncatingRemainder(dividingBy: 1) == 0 { return "\(Int(n)) N" }
-        return String(format: "%.1f N", n)
     }
 }

@@ -35,7 +35,7 @@ struct JobDetailView: View {
 
             if let loadcell = job.targetLoadcell {
                 Section("Target Loadcell") {
-                    LabeledContent("Capacity", value: formatForce(loadcell.capacity))
+                    LabeledContent("Capacity", value: ForceFormat.string(loadcell.capacity))
                     LabeledContent("Serial", value: loadcell.serialNumber)
                     LabeledContent("Type", value: loadcell.type)
                 }
@@ -51,10 +51,10 @@ struct JobDetailView: View {
                 let sorted = job.testPoints.sorted { $0.absoluteForce < $1.absoluteForce }
                 ForEach(sorted) { tp in
                     HStack {
-                        Text("\(formatPercent(tp.percentOfCapacity))")
-                            .font(.system(.body, design: .monospaced))
+                        Text(PercentFormat.string(tp.percentOfCapacity))
+                            .font(.system(.body, design: .monospaced, weight: .semibold))
                             .frame(width: 60, alignment: .trailing)
-                        Text(formatForce(tp.absoluteForce))
+                        Text(ForceFormat.string(tp.absoluteForce))
                             .font(.system(.body, design: .monospaced))
                             .frame(width: 80, alignment: .trailing)
                         Spacer()
@@ -78,22 +78,5 @@ struct JobDetailView: View {
         .sheet(isPresented: $showingEdit) {
             JobFormView(job: job)
         }
-    }
-
-    private func formatPercent(_ pct: Double) -> String {
-        if pct.truncatingRemainder(dividingBy: 1) == 0 {
-            return "\(Int(pct))%"
-        }
-        return String(format: "%.2f%%", pct)
-    }
-
-    private func formatForce(_ n: Double) -> String {
-        if n >= 1000 {
-            let kn = n / 1000
-            if kn.truncatingRemainder(dividingBy: 1) == 0 { return "\(Int(kn)) kN" }
-            return String(format: "%.1f kN", kn)
-        }
-        if n.truncatingRemainder(dividingBy: 1) == 0 { return "\(Int(n)) N" }
-        return String(format: "%.1f N", n)
     }
 }

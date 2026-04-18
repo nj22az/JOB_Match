@@ -288,7 +288,7 @@ struct CoverageAnalyzer {
         maxAllowedUncertainty: Double
     ) -> Gap {
         let tp = pr.testPoint
-        let forceStr = formatForce(tp.absoluteForce)
+        let forceStr = ForceFormat.string(tp.absoluteForce)
 
         let detail: String
         let resolution: String
@@ -307,13 +307,13 @@ struct CoverageAnalyzer {
 
         case .belowValidRange:
             let name = pr.coveredBy.map { "\($0.manufacturer) \($0.model)" } ?? "reference"
-            let lb = pr.coveredBy.map { formatForce($0.calibratedLowerBound) } ?? "?"
+            let lb = pr.coveredBy.map { ForceFormat.string($0.calibratedLowerBound) } ?? "?"
             detail = "Test point \(forceStr) (\(tp.percentOfCapacity)%): below valid range of \(name) (starts at \(lb))."
             resolution = "Add a proving cell ≤ \(forceStr) nominal, or deadweights covering \(forceStr)."
 
         case .aboveValidRange:
             let name = pr.coveredBy.map { "\($0.manufacturer) \($0.model)" } ?? "reference"
-            let ub = pr.coveredBy.map { formatForce($0.calibratedUpperBound) } ?? "?"
+            let ub = pr.coveredBy.map { ForceFormat.string($0.calibratedUpperBound) } ?? "?"
             detail = "Test point \(forceStr) (\(tp.percentOfCapacity)%): above valid range of \(name) (ends at \(ub))."
             resolution = "Add a reference standard covering forces up to \(forceStr)."
 
@@ -327,22 +327,6 @@ struct CoverageAnalyzer {
         }
 
         return Gap(kind: .testPointUncovered, detail: detail, suggestedResolution: resolution)
-    }
-
-    // MARK: - Formatting helpers
-
-    private static func formatForce(_ newtons: Double) -> String {
-        if newtons >= 1000 {
-            let kn = newtons / 1000
-            if kn.truncatingRemainder(dividingBy: 1) == 0 {
-                return "\(Int(kn)) kN"
-            }
-            return String(format: "%.1f kN", kn)
-        }
-        if newtons.truncatingRemainder(dividingBy: 1) == 0 {
-            return "\(Int(newtons)) N"
-        }
-        return String(format: "%.1f N", newtons)
     }
 
     private static func formatDate(_ date: Date) -> String {
